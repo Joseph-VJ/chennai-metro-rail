@@ -1,0 +1,14 @@
+[
+  {
+    "id": "blue",
+    "name": "Blue Line",
+    "color": "#0066CC",
+    "status": "active"
+  },
+  {
+    "id": "green",
+    "name": "Green Line",
+    "color": "#00AA44",
+    "status": "active"
+  }
+]

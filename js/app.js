@@ -1304,7 +1304,26 @@ const MetroApp = (function() {
 
     // ========== User Panel ==========
 
-    function checkExistingLogin() {
+    async function checkExistingLogin() {
+        // First check if we have a token and server is running
+        if (API.getToken()) {
+            try {
+                const serverRunning = await API.checkServer();
+                if (serverRunning) {
+                    const user = await API.getCurrentUser();
+                    if (user) {
+                        currentUser = user;
+                        isLoggedIn = true;
+                        updateUIForLogin();
+                        return;
+                    }
+                }
+            } catch (e) {
+                // Token invalid, fall through to localStorage check
+            }
+        }
+        
+        // Fallback to localStorage
         const user = MetroData.getCurrentUser();
         if (user) {
             currentUser = user;
@@ -1313,7 +1332,7 @@ const MetroApp = (function() {
         }
     }
 
-    function handleLogin(e) {
+    async function handleLogin(e) {
         e.preventDefault();
         
         const form = e.target;
@@ -1321,19 +1340,33 @@ const MetroApp = (function() {
         const password = form.elements['loginPassword'].value;
         
         try {
-            const user = MetroData.loginUser(email, password);
-            currentUser = user;
-            isLoggedIn = true;
-            showToast('Login successful', 'success');
-            closeAllModals();
-            form.reset();
-            updateUIForLogin();
+            // Try API first (if server is running)
+            const serverRunning = await API.checkServer();
+            
+            if (serverRunning) {
+                const user = await API.login(email, password);
+                currentUser = user;
+                isLoggedIn = true;
+                showToast('Login successful', 'success');
+                closeAllModals();
+                form.reset();
+                updateUIForLogin();
+            } else {
+                // Fallback to localStorage
+                const user = MetroData.loginUser(email, password);
+                currentUser = user;
+                isLoggedIn = true;
+                showToast('Login successful (offline mode)', 'success');
+                closeAllModals();
+                form.reset();
+                updateUIForLogin();
+            }
         } catch (error) {
             showToast(error.message, 'error');
         }
     }
 
-    function handleRegister(e) {
+    async function handleRegister(e) {
         e.preventDefault();
         
         const form = e.target;
@@ -1347,26 +1380,49 @@ const MetroApp = (function() {
             return;
         }
         
+        const userData = {
+            name: formData.get('registerName'),
+            email: formData.get('registerEmail'),
+            phone: formData.get('registerPhone'),
+            password: password
+        };
+        
         try {
-            const userData = {
-                name: formData.get('registerName'),
-                email: formData.get('registerEmail'),
-                phone: formData.get('registerPhone'),
-                password: password
-            };
+            // Try API first (if server is running)
+            const serverRunning = await API.checkServer();
             
-            MetroData.registerUser(userData);
-            showToast('Registration successful! Please login.', 'success');
-            closeAllModals();
-            form.reset();
-            openModal('loginModal');
+            if (serverRunning) {
+                const user = await API.register(userData.name, userData.email, userData.phone, userData.password);
+                currentUser = user;
+                isLoggedIn = true;
+                showToast('Registration successful!', 'success');
+                closeAllModals();
+                form.reset();
+                updateUIForLogin();
+            } else {
+                // Fallback to localStorage
+                MetroData.registerUser(userData);
+                showToast('Registration successful! Please login. (offline mode)', 'success');
+                closeAllModals();
+                form.reset();
+                openModal('loginModal');
+            }
         } catch (error) {
             showToast(error.message, 'error');
         }
     }
 
-    function logout() {
-        MetroData.logoutUser();
+    async function logout() {
+        try {
+            const serverRunning = await API.checkServer();
+            if (serverRunning) {
+                await API.logout();
+            } else {
+                MetroData.logoutUser();
+            }
+        } catch (e) {
+            // Ignore logout errors
+        }
         currentUser = null;
         isLoggedIn = false;
         showToast('Logged out successfully', 'success');

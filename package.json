@@ -1,0 +1,23 @@
+{
+  "name": "chennai-metro-rail",
+  "version": "1.0.0",
+  "description": "Chennai Metro Rail Management System - Offline backend with portable JSON storage",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": [
+    "chennai",
+    "metro",
+    "rail",
+    "cmrl",
+    "transportation"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.18.2"
+  }
+}

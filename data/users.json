@@ -1,0 +1,11 @@
+[
+  {
+    "id": "be38373dc4394f0e",
+    "name": "Test User",
+    "email": "test@example.com",
+    "phone": "9876543210",
+    "password": "ef92b778bafe771e89245b89ecbc08a44a4e166c06659911881f383d4473e94f",
+    "role": "user",
+    "createdAt": "2025-12-04T08:02:47.408Z"
+  }
+]
