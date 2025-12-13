@@ -240,6 +240,17 @@ const MetroApp = (function() {
             });
         });
         
+        // Popular routes quick selection
+        document.querySelectorAll('.popular-route-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const fromId = btn.dataset.from;
+                const toId = btn.dataset.to;
+                if (DOM.fromStation) DOM.fromStation.value = fromId;
+                if (DOM.toStation) DOM.toStation.value = toId;
+                planJourney();
+            });
+        });
+        
         // Admin actions
         setupAdminEventListeners();
         
@@ -292,23 +303,36 @@ const MetroApp = (function() {
             case 'journey':
                 showPanel('public');
                 switchTab(document.querySelector('#publicPanel .tabs'), 'journeyPlanner');
-                DOM.fromStation?.focus();
+                // Focus on from station after a short delay
+                setTimeout(() => DOM.fromStation?.focus(), 100);
+                break;
+            case 'mytickets':
+                showPanel('user');
+                if (isLoggedIn) {
+                    switchTab(document.querySelector('#userPanel .tabs'), 'ticketsTab');
+                } else {
+                    showToast('Login to view your tickets', 'info');
+                    openModal('loginModal');
+                }
+                break;
+            case 'fares':
+                showPanel('public');
+                switchTab(document.querySelector('#publicPanel .tabs'), 'faresTab');
+                break;
+            case 'timings':
+                showPanel('public');
+                switchTab(document.querySelector('#publicPanel .tabs'), 'infoTab');
+                showToast('Metro runs from 5 AM to 11 PM daily', 'info');
                 break;
             case 'map':
                 showPanel('public');
-                switchTab(document.querySelector('#publicPanel .tabs'), 'linesTab');
-                showToast('Metro map view coming soon!', 'info');
+                switchTab(document.querySelector('#publicPanel .tabs'), 'stationsTab');
                 break;
             case 'recharge':
-                showPanel('user');
-                if (!isLoggedIn) {
-                    openModal('loginModal');
-                    showToast('Login to recharge your Metro Card', 'info');
-                } else {
-                    showToast('Recharge feature coming soon!', 'info');
-                }
+                showToast('Visit any metro station to recharge your card', 'info');
                 break;
             case 'alerts':
+                updateMetroStatus();
                 showToast('No service alerts at this time', 'success');
                 break;
         }
@@ -346,8 +370,17 @@ const MetroApp = (function() {
                     try {
                         const data = JSON.parse(event.target.result);
                         if (data.stations && data.lines) {
-                            // Would need to add import methods to MetroData
-                            showToast('Import feature coming soon!', 'info');
+                            // Import stations
+                            localStorage.setItem(MetroData.STORAGE_KEYS.STATIONS, JSON.stringify(data.stations));
+                            // Import lines
+                            localStorage.setItem(MetroData.STORAGE_KEYS.LINES, JSON.stringify(data.lines));
+                            
+                            showToast('Data imported successfully! Refreshing...', 'success');
+                            
+                            // Refresh UI
+                            setTimeout(() => {
+                                initializePanels();
+                            }, 500);
                         } else {
                             showToast('Invalid backup file format', 'error');
                         }
@@ -405,6 +438,21 @@ const MetroApp = (function() {
         const addFavoriteBtn = document.getElementById('addFavoriteBtn');
         if (addFavoriteBtn) {
             addFavoriteBtn.addEventListener('click', addCurrentRouteToFavorites);
+        }
+        
+        // Password strength indicator
+        const registerPassword = document.getElementById('registerPassword');
+        if (registerPassword) {
+            registerPassword.addEventListener('input', updatePasswordStrength);
+        }
+        
+        // Forgot password link
+        const forgotLink = document.querySelector('.forgot-link');
+        if (forgotLink) {
+            forgotLink.addEventListener('click', (e) => {
+                e.preventDefault();
+                showToast('Password reset functionality - Please contact support at 1860-425-1515', 'info');
+            });
         }
     }
 
@@ -617,15 +665,23 @@ const MetroApp = (function() {
             return;
         }
         
+        // Show loading state
+        DOM.routeResult.innerHTML = '<div class="loading-route"><i class="fas fa-spinner fa-spin"></i> Finding best route...</div>';
+        
         const route = MetroGraph.findShortestPath(fromId, toId);
         
         if (!route.found) {
             showToast('No route found', 'error');
-            DOM.routeResult.innerHTML = '<p class="no-result">No route found between selected stations.</p>';
+            DOM.routeResult.innerHTML = '<p class="no-result"><i class="fas fa-exclamation-circle"></i> No route found between selected stations.</p>';
             return;
         }
         
         displayRouteResult(route);
+        
+        // Scroll to result on mobile
+        setTimeout(() => {
+            DOM.routeResult.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 100);
     }
 
     // Display route result
@@ -635,19 +691,44 @@ const MetroApp = (function() {
         
         const fareInfo = MetroFare.calculateFare(route, { passengerType, paymentMethod });
         
+        const fromStation = MetroData.getStationById(route.path[0]);
+        const toStation = MetroData.getStationById(route.path[route.path.length - 1]);
+        
         let html = `
             <div class="route-summary">
                 <div class="route-header">
-                    <h3>Route Found</h3>
-                    <span class="route-meta">${route.stationCount} stations • ${route.distance} km • ~${route.estimatedTime} min</span>
+                    <h3><i class="fas fa-check-circle" style="color: #28a745;"></i> Route Found!</h3>
+                    <div class="route-endpoints">
+                        <span class="from-name">${fromStation.name}</span>
+                        <i class="fas fa-arrow-right"></i>
+                        <span class="to-name">${toStation.name}</span>
+                    </div>
                 </div>
                 
-                <div class="route-fare">
+                <div class="route-quick-info">
+                    <div class="info-item">
+                        <i class="fas fa-subway"></i>
+                        <span>${route.stationCount} stops</span>
+                    </div>
+                    <div class="info-item">
+                        <i class="fas fa-road"></i>
+                        <span>${route.distance} km</span>
+                    </div>
+                    <div class="info-item">
+                        <i class="fas fa-clock"></i>
+                        <span>~${route.estimatedTime} min</span>
+                    </div>
+                </div>
+                
+                <div class="route-fare-box">
+                    <div class="fare-label">Ticket Fare</div>
                     <div class="fare-amount">${MetroFare.formatFare(fareInfo.singleFare)}</div>
                     <div class="fare-type">${fareInfo.paymentMethod}</div>
+                    ${paymentMethod === 'cash' ? '<div class="fare-tip"><i class="fas fa-lightbulb"></i> Use Metro Card to save 20%!</div>' : ''}
                 </div>
                 
                 <div class="route-path">
+                    <div class="path-header"><i class="fas fa-route"></i> Journey Details</div>
         `;
         
         route.segments.forEach((segment, index) => {
@@ -656,7 +737,7 @@ const MetroApp = (function() {
             html += `
                 <div class="route-segment">
                     <div class="segment-line" style="background-color: ${lineInfo.color || '#888'}">
-                        ${segment.isInterchange ? '⇆' : lineInfo.name}
+                        ${segment.isInterchange ? '⇆ Change Here' : lineInfo.name}
                     </div>
                     <div class="segment-stations">
             `;
@@ -670,7 +751,7 @@ const MetroApp = (function() {
                     <div class="station-stop ${isFirst ? 'first' : ''} ${isLast ? 'last' : ''} ${isInterchange ? 'interchange' : ''}">
                         <span class="station-dot"></span>
                         <span class="station-name">${station.name}</span>
-                        ${isInterchange ? '<span class="interchange-badge">⇆</span>' : ''}
+                        ${isInterchange ? '<span class="interchange-badge">Change Line</span>' : ''}
                     </div>
                 `;
             });
@@ -685,8 +766,11 @@ const MetroApp = (function() {
                 </div>
                 
                 <div class="route-actions">
-                    ${isLoggedIn ? '<button class="btn btn-secondary" id="addToFavoritesBtn"><i class="fas fa-heart"></i> Add to Favorites</button>' : ''}
-                    <button class="btn btn-primary" id="bookTicketBtn"><i class="fas fa-ticket-alt"></i> Book Ticket</button>
+                    <button class="btn btn-primary btn-lg btn-book" id="bookTicketBtn">
+                        <i class="fas fa-ticket-alt"></i> 
+                        Book Ticket - ${MetroFare.formatFare(fareInfo.singleFare)}
+                    </button>
+                    ${isLoggedIn ? '<button class="btn btn-outline" id="addToFavoritesBtn"><i class="fas fa-heart"></i> Save Route</button>' : '<button class="btn btn-outline" id="loginToSaveBtn"><i class="fas fa-heart"></i> Login to Save</button>'}
                 </div>
             </div>
         `;
@@ -699,6 +783,13 @@ const MetroApp = (function() {
         if (addToFavoritesBtn) {
             addToFavoritesBtn.addEventListener('click', () => {
                 addRouteToFavorites(route);
+            });
+        }
+        
+        const loginToSaveBtn = document.getElementById('loginToSaveBtn');
+        if (loginToSaveBtn) {
+            loginToSaveBtn.addEventListener('click', () => {
+                openModal('loginModal');
             });
         }
         
@@ -967,35 +1058,34 @@ const MetroApp = (function() {
     function refreshStatistics() {
         const stats = MetroData.getStatistics();
         
-        const statsContainer = document.getElementById('statsContainer');
-        if (statsContainer) {
-            statsContainer.innerHTML = `
-                <div class="stat-card">
-                    <div class="stat-value">${stats.activeStations}</div>
-                    <div class="stat-label">Active Stations</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-value">${stats.activeLines}</div>
-                    <div class="stat-label">Active Lines</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-value">${stats.totalUsers}</div>
-                    <div class="stat-label">Registered Users</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-value">${stats.todayTickets}</div>
-                    <div class="stat-label">Today's Tickets</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-value">₹${stats.todayRevenue}</div>
-                    <div class="stat-label">Today's Revenue</div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-value">${stats.interchangeStations}</div>
-                    <div class="stat-label">Interchange Stations</div>
-                </div>
-            `;
+        // Update individual stat elements instead of replacing entire container
+        const statTotalStations = document.getElementById('statTotalStations');
+        if (statTotalStations) statTotalStations.textContent = stats.activeStations;
+        
+        const statTotalLines = document.getElementById('statTotalLines');
+        if (statTotalLines) statTotalLines.textContent = stats.activeLines;
+        
+        const statTotalDistance = document.getElementById('statTotalDistance');
+        if (statTotalDistance) {
+            // Calculate total distance from lines
+            const lines = MetroData.getActiveLines();
+            const totalDistance = lines.reduce((sum, l) => sum + (l.distance || 0), 0);
+            statTotalDistance.textContent = totalDistance.toFixed(1);
         }
+        
+        // Update admin header stats
+        const adminTotalStations = document.getElementById('adminTotalStations');
+        if (adminTotalStations) adminTotalStations.textContent = stats.activeStations;
+        
+        const adminTotalLines = document.getElementById('adminTotalLines');
+        if (adminTotalLines) adminTotalLines.textContent = stats.activeLines;
+        
+        const adminActiveStations = document.getElementById('adminActiveStations');
+        if (adminActiveStations) adminActiveStations.textContent = stats.activeStations;
+        
+        // Update hero stats
+        const heroStations = document.getElementById('heroStations');
+        if (heroStations) heroStations.textContent = stats.activeStations;
     }
 
     // ========== Station CRUD ==========
@@ -1292,11 +1382,99 @@ const MetroApp = (function() {
             userNameDisplay.textContent = currentUser.name;
         }
         
+        // Update member since
+        const memberSince = document.getElementById('memberSince');
+        if (memberSince && currentUser && currentUser.createdAt) {
+            const date = new Date(currentUser.createdAt);
+            memberSince.textContent = date.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
+        }
+        
+        // Update user stats
+        updateUserStats();
+        
         if (currentPanel === 'user') {
             refreshUserTickets();
             refreshUserFavorites();
             populateUserProfile();
         }
+    }
+    
+    // Update user quick stats
+    function updateUserStats() {
+        if (!currentUser) return;
+        
+        const tickets = MetroData.getUserTickets(currentUser.id);
+        const activeTickets = tickets.filter(t => t.status === 'active' || t.status === 'used');
+        
+        // Total trips
+        const totalTripsEl = document.getElementById('totalTrips');
+        if (totalTripsEl) {
+            totalTripsEl.textContent = activeTickets.length;
+        }
+        
+        // Calculate saved amount (20% card savings)
+        const totalSpent = activeTickets.reduce((sum, t) => sum + t.fare, 0);
+        const savedAmount = Math.round(totalSpent * 0.25); // Approx savings
+        const savedAmountEl = document.getElementById('savedAmount');
+        if (savedAmountEl) {
+            savedAmountEl.textContent = `₹${savedAmount}`;
+        }
+        
+        // Carbon saved (avg 150g CO2 per km saved vs car)
+        const totalDistance = activeTickets.length * 8; // Approx 8km per trip
+        const carbonSaved = Math.round(totalDistance * 0.15); // kg CO2
+        const carbonSavedEl = document.getElementById('carbonSaved');
+        if (carbonSavedEl) {
+            carbonSavedEl.textContent = `${carbonSaved}kg`;
+        }
+    }
+    
+    // Password strength indicator
+    function updatePasswordStrength() {
+        const password = document.getElementById('registerPassword').value;
+        const strengthBar = document.querySelector('.strength-bar');
+        const strengthText = document.querySelector('.strength-text');
+        
+        if (!strengthBar || !strengthText) return;
+        
+        let strength = 0;
+        let text = 'Too weak';
+        let color = '#dc3545';
+        
+        if (password.length >= 6) strength++;
+        if (password.length >= 8) strength++;
+        if (/[A-Z]/.test(password)) strength++;
+        if (/[0-9]/.test(password)) strength++;
+        if (/[^A-Za-z0-9]/.test(password)) strength++;
+        
+        switch (strength) {
+            case 0:
+            case 1:
+                text = 'Too weak';
+                color = '#dc3545';
+                break;
+            case 2:
+                text = 'Weak';
+                color = '#fd7e14';
+                break;
+            case 3:
+                text = 'Fair';
+                color = '#ffc107';
+                break;
+            case 4:
+                text = 'Good';
+                color = '#28a745';
+                break;
+            case 5:
+                text = 'Strong';
+                color = '#20c997';
+                break;
+        }
+        
+        strengthBar.style.width = `${(strength / 5) * 100}%`;
+        strengthBar.style.backgroundColor = color;
+        strengthText.textContent = text;
+        strengthText.style.color = color;
     }
 
     function updateUIForLogout() {
@@ -1350,7 +1528,16 @@ const MetroApp = (function() {
         const tickets = MetroData.getUserTickets(currentUser.id);
         
         if (tickets.length === 0) {
-            container.innerHTML = '<p class="no-data">No tickets found. Plan a journey to book tickets.</p>';
+            container.innerHTML = `
+                <div class="empty-state">
+                    <i class="fas fa-ticket-alt"></i>
+                    <h3>No Tickets Yet</h3>
+                    <p>Book your first journey to see tickets here</p>
+                    <button class="btn btn-primary" onclick="MetroApp.showPanel('public')">
+                        <i class="fas fa-route"></i> Plan a Journey
+                    </button>
+                </div>
+            `;
             return;
         }
         
@@ -1359,27 +1546,49 @@ const MetroApp = (function() {
         tickets.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).forEach(ticket => {
             const fromStation = MetroData.getStationById(ticket.from);
             const toStation = MetroData.getStationById(ticket.to);
+            const isExpired = new Date(ticket.validUntil) < new Date();
+            const status = ticket.status === 'cancelled' ? 'cancelled' : (isExpired ? 'expired' : ticket.status);
+            const statusLabel = status === 'active' ? 'Valid' : status.charAt(0).toUpperCase() + status.slice(1);
             
             html += `
-                <div class="ticket-card ${ticket.status}">
-                    <div class="ticket-header">
-                        <span class="ticket-id">${ticket.id}</span>
-                        <span class="ticket-status ${ticket.status}">${ticket.status}</span>
+                <div class="ticket-card-new ${status}">
+                    <div class="ticket-card-header">
+                        <span class="ticket-logo">🚇</span>
+                        <span class="ticket-status-badge ${status}">${statusLabel}</span>
                     </div>
-                    <div class="ticket-route">
-                        <span class="from">${fromStation?.name || ticket.from}</span>
-                        <span class="arrow">→</span>
-                        <span class="to">${toStation?.name || ticket.to}</span>
+                    <div class="ticket-card-route">
+                        <div class="station-from">
+                            <small>From</small>
+                            <strong>${fromStation?.name || ticket.from}</strong>
+                        </div>
+                        <i class="fas fa-arrow-right route-arrow"></i>
+                        <div class="station-to">
+                            <small>To</small>
+                            <strong>${toStation?.name || ticket.to}</strong>
+                        </div>
                     </div>
-                    <div class="ticket-details">
-                        <span class="fare">₹${ticket.fare}</span>
-                        <span class="date">${new Date(ticket.createdAt).toLocaleDateString()}</span>
+                    <div class="ticket-card-info">
+                        <div class="info-item">
+                            <i class="fas fa-rupee-sign"></i>
+                            <span>₹${ticket.fare}</span>
+                        </div>
+                        <div class="info-item">
+                            <i class="fas fa-calendar"></i>
+                            <span>${new Date(ticket.createdAt).toLocaleDateString('en-IN', {day: 'numeric', month: 'short'})}</span>
+                        </div>
+                        <div class="info-item">
+                            <i class="fas fa-clock"></i>
+                            <span>${new Date(ticket.createdAt).toLocaleTimeString('en-IN', {hour: '2-digit', minute: '2-digit'})}</span>
+                        </div>
                     </div>
-                    ${ticket.status === 'active' ? `
-                        <button class="btn btn-sm btn-danger" onclick="MetroApp.cancelTicket('${ticket.id}')">
-                            Cancel
-                        </button>
-                    ` : ''}
+                    <div class="ticket-card-footer">
+                        <span class="ticket-id-small">${ticket.id}</span>
+                        ${status === 'active' ? `
+                            <button class="btn btn-sm btn-outline-danger" onclick="MetroApp.cancelTicket('${ticket.id}')">
+                                <i class="fas fa-times"></i> Cancel
+                            </button>
+                        ` : ''}
+                    </div>
                 </div>
             `;
         });
@@ -1389,6 +1598,10 @@ const MetroApp = (function() {
     }
 
     function bookTicket(route, fareInfo) {
+        // Confirm booking
+        const fromStation = MetroData.getStationById(route.path[0]);
+        const toStation = MetroData.getStationById(route.path[route.path.length - 1]);
+        
         try {
             const ticket = MetroData.createTicket({
                 userId: currentUser?.id || null,
@@ -1400,16 +1613,100 @@ const MetroApp = (function() {
                 paymentMethod: fareInfo.paymentMethod
             });
             
-            showToast(`Ticket booked! ID: ${ticket.id}`, 'success');
+            // Show ticket confirmation with details
+            showTicketConfirmation(ticket, fromStation, toStation, fareInfo);
             
             if (isLoggedIn) {
                 refreshUserTickets();
+                updateUserStats();
             }
             
             refreshStatistics();
         } catch (error) {
             showToast(error.message, 'error');
         }
+    }
+    
+    // Show ticket confirmation modal/display
+    function showTicketConfirmation(ticket, fromStation, toStation, fareInfo) {
+        const ticketHtml = `
+            <div class="ticket-confirmation">
+                <div class="ticket-success-icon">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <h3>Ticket Booked Successfully!</h3>
+                
+                <div class="ticket-display">
+                    <div class="ticket-header-bar">
+                        <span class="ticket-logo">🚇 Chennai Metro</span>
+                        <span class="ticket-id">${ticket.id}</span>
+                    </div>
+                    
+                    <div class="ticket-route-display">
+                        <div class="ticket-station">
+                            <span class="station-label">FROM</span>
+                            <span class="station-name">${fromStation.name}</span>
+                        </div>
+                        <div class="ticket-arrow">
+                            <i class="fas fa-arrow-right"></i>
+                        </div>
+                        <div class="ticket-station">
+                            <span class="station-label">TO</span>
+                            <span class="station-name">${toStation.name}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="ticket-details-grid">
+                        <div class="ticket-detail">
+                            <span class="detail-label">Fare</span>
+                            <span class="detail-value">₹${ticket.fare}</span>
+                        </div>
+                        <div class="ticket-detail">
+                            <span class="detail-label">Type</span>
+                            <span class="detail-value">${fareInfo.passengerType}</span>
+                        </div>
+                        <div class="ticket-detail">
+                            <span class="detail-label">Valid Until</span>
+                            <span class="detail-value">${new Date(ticket.validUntil).toLocaleTimeString('en-IN', {hour: '2-digit', minute: '2-digit'})}</span>
+                        </div>
+                        <div class="ticket-detail">
+                            <span class="detail-label">Date</span>
+                            <span class="detail-value">${new Date().toLocaleDateString('en-IN')}</span>
+                        </div>
+                    </div>
+                    
+                    <div class="ticket-qr">
+                        <div class="qr-placeholder">
+                            <i class="fas fa-qrcode"></i>
+                            <span>Show at gate</span>
+                        </div>
+                    </div>
+                    
+                    <div class="ticket-footer">
+                        <p><i class="fas fa-info-circle"></i> Show this ticket at the metro gate</p>
+                    </div>
+                </div>
+                
+                <div class="ticket-actions">
+                    <button class="btn btn-primary" onclick="MetroApp.closeAllModals(); MetroApp.showPanel('public');">
+                        <i class="fas fa-home"></i> Done
+                    </button>
+                    ${!isLoggedIn ? '<button class="btn btn-outline" onclick="MetroApp.closeAllModals(); MetroApp.openModal(\'registerModal\');">Create Account to Save</button>' : ''}
+                </div>
+            </div>
+        `;
+        
+        // Create a modal for the ticket
+        const modal = document.createElement('div');
+        modal.className = 'modal active';
+        modal.id = 'ticketConfirmModal';
+        modal.innerHTML = `<div class="modal-content modal-ticket">${ticketHtml}</div>`;
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                modal.remove();
+            }
+        });
+        document.body.appendChild(modal);
     }
 
     function cancelTicket(ticketId) {
@@ -1419,8 +1716,9 @@ const MetroApp = (function() {
         
         try {
             MetroData.cancelTicket(ticketId);
-            showToast('Ticket cancelled', 'success');
+            showToast('Ticket cancelled successfully', 'success');
             refreshUserTickets();
+            updateUserStats();
         } catch (error) {
             showToast(error.message, 'error');
         }
@@ -1486,6 +1784,39 @@ const MetroApp = (function() {
             });
             
             showToast('Added to favorites', 'success');
+            refreshUserFavorites();
+        } catch (error) {
+            showToast(error.message, 'error');
+        }
+    }
+    
+    // Add current route to favorites (from the journey planner)
+    function addCurrentRouteToFavorites() {
+        const fromId = DOM.fromStation?.value;
+        const toId = DOM.toStation?.value;
+        
+        if (!fromId || !toId) {
+            showToast('Please select a route first', 'error');
+            return;
+        }
+        
+        if (!isLoggedIn) {
+            showToast('Please login to save favorites', 'error');
+            openModal('loginModal');
+            return;
+        }
+        
+        const fromStation = MetroData.getStationById(fromId);
+        const toStation = MetroData.getStationById(toId);
+        
+        try {
+            MetroData.addFavorite(currentUser.id, {
+                from: fromId,
+                to: toId,
+                name: `${fromStation.name} to ${toStation.name}`
+            });
+            
+            showToast('Route added to favorites!', 'success');
             refreshUserFavorites();
         } catch (error) {
             showToast(error.message, 'error');

@@ -552,6 +552,10 @@ const MetroData = (function() {
         resetToDefaults,
         initializeData,
         
+        // Aliases for backward compatibility
+        getStations: getAllStations,
+        getLines: getAllLines,
+        
         // Constants
         STORAGE_KEYS,
         DEFAULT_STATIONS,

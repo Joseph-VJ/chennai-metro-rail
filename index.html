@@ -27,22 +27,22 @@
                 </div>
                 
                 <nav class="nav-links">
-                    <a href="#" class="nav-link active" data-panel="public">Public</a>
-                    <a href="#" class="nav-link" data-panel="user">User</a>
-                    <a href="#" class="nav-link" data-panel="admin">Admin</a>
+                    <a href="#" class="nav-link active" data-panel="public">Home</a>
+                    <a href="#" class="nav-link" data-panel="user">My Account</a>
+                    <a href="#" class="nav-link admin-only" data-panel="admin" style="display:none;">Admin</a>
                 </nav>
                 
                 <div class="header-actions">
                     <div class="panel-switcher">
                         <button class="panel-btn active" data-panel="public">
                             <i class="fas fa-home"></i>
-                            <span>Public</span>
+                            <span>Home</span>
                         </button>
                         <button class="panel-btn" data-panel="user">
                             <i class="fas fa-user"></i>
-                            <span>User</span>
+                            <span>Account</span>
                         </button>
-                        <button class="panel-btn" data-panel="admin">
+                        <button class="panel-btn admin-only" data-panel="admin" style="display:none;">
                             <i class="fas fa-cog"></i>
                             <span>Admin</span>
                         </button>
@@ -56,13 +56,13 @@
                 <div class="mobile-menu">
                     <a href="#" class="mobile-menu-link active" data-panel="public">
                         <i class="fas fa-home"></i>
-                        <span>Public</span>
+                        <span>Home</span>
                     </a>
                     <a href="#" class="mobile-menu-link" data-panel="user">
                         <i class="fas fa-user"></i>
-                        <span>User</span>
+                        <span>My Account</span>
                     </a>
-                    <a href="#" class="mobile-menu-link" data-panel="admin">
+                    <a href="#" class="mobile-menu-link admin-only" data-panel="admin" style="display:none;">
                         <i class="fas fa-cog"></i>
                         <span>Admin</span>
                     </a>
@@ -107,23 +107,23 @@
                     </div>
                 </section>
                 
-                <!-- Quick Actions -->
+                <!-- Quick Actions - User Focused -->
                 <section class="quick-actions">
-                    <button class="quick-action-btn" data-action="journey">
+                    <button class="quick-action-btn primary" data-action="journey">
                         <i class="fas fa-route"></i>
-                        <span>Plan Journey</span>
+                        <span>Plan Trip</span>
                     </button>
-                    <button class="quick-action-btn" data-action="map">
-                        <i class="fas fa-map"></i>
-                        <span>Metro Map</span>
+                    <button class="quick-action-btn" data-action="mytickets">
+                        <i class="fas fa-ticket-alt"></i>
+                        <span>My Tickets</span>
                     </button>
-                    <button class="quick-action-btn" data-action="recharge">
-                        <i class="fas fa-credit-card"></i>
-                        <span>Recharge</span>
+                    <button class="quick-action-btn" data-action="fares">
+                        <i class="fas fa-rupee-sign"></i>
+                        <span>Fare Chart</span>
                     </button>
-                    <button class="quick-action-btn" data-action="alerts">
-                        <i class="fas fa-bell"></i>
-                        <span>Alerts</span>
+                    <button class="quick-action-btn" data-action="timings">
+                        <i class="fas fa-clock"></i>
+                        <span>Timings</span>
                     </button>
                 </section>
                 
@@ -132,15 +132,11 @@
                     <div class="tabs">
                         <button class="tab-btn active" data-tab="journeyPlanner">
                             <i class="fas fa-route"></i>
-                            <span>Journey Planner</span>
+                            <span>Plan Journey</span>
                         </button>
                         <button class="tab-btn" data-tab="stationsTab">
                             <i class="fas fa-subway"></i>
                             <span>Stations</span>
-                        </button>
-                        <button class="tab-btn" data-tab="linesTab">
-                            <i class="fas fa-project-diagram"></i>
-                            <span>Lines</span>
                         </button>
                         <button class="tab-btn" data-tab="faresTab">
                             <i class="fas fa-rupee-sign"></i>
@@ -148,7 +144,7 @@
                         </button>
                         <button class="tab-btn" data-tab="infoTab">
                             <i class="fas fa-info-circle"></i>
-                            <span>Info</span>
+                            <span>Info & Timings</span>
                         </button>
                     </div>
                 </div>
@@ -158,7 +154,7 @@
                     <div class="container">
                         <div class="section-header">
                             <h2><i class="fas fa-route"></i> Plan Your Journey</h2>
-                            <p>Find the best route between stations</p>
+                            <p>Find the best route and fare instantly</p>
                         </div>
                         
                         <div class="journey-grid">
@@ -227,8 +223,31 @@
                             
                             <div id="routeResult" class="route-result">
                                 <div class="placeholder">
-                                    <i class="fas fa-train"></i>
-                                    <p>Select stations to find the best route</p>
+                                    <i class="fas fa-subway"></i>
+                                    <p>Select stations above to find the best route & fare</p>
+                                </div>
+                                
+                                <!-- Popular Routes -->
+                                <div class="popular-routes">
+                                    <h4><i class="fas fa-fire"></i> Popular Routes</h4>
+                                    <div class="popular-routes-list">
+                                        <button class="popular-route-btn" data-from="AIR" data-to="CCM">
+                                            <span class="route-name">Airport → Central</span>
+                                            <span class="route-fare">₹50</span>
+                                        </button>
+                                        <button class="popular-route-btn" data-from="CCM" data-to="KOY">
+                                            <span class="route-name">Central → Koyambedu</span>
+                                            <span class="route-fare">₹30</span>
+                                        </button>
+                                        <button class="popular-route-btn" data-from="ALE" data-to="TEY">
+                                            <span class="route-name">Alandur → Teynampet</span>
+                                            <span class="route-fare">₹25</span>
+                                        </button>
+                                        <button class="popular-route-btn" data-from="GUI" data-to="EGM">
+                                            <span class="route-name">Guindy → Egmore</span>
+                                            <span class="route-fare">₹35</span>
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -240,7 +259,7 @@
                     <div class="container">
                         <div class="section-header">
                             <h2><i class="fas fa-subway"></i> Metro Stations</h2>
-                            <p>All 41 stations across 2 lines</p>
+                            <p>All 41 stations across Blue & Green lines</p>
                         </div>
                         <div id="stationsList" class="stations-container">
                             <!-- Populated by JS -->
@@ -248,8 +267,8 @@
                     </div>
                 </section>
                 
-                <!-- Lines Tab -->
-                <section id="linesTab" class="tab-content">
+                <!-- Lines Tab - Hidden, merged with Stations -->
+                <section id="linesTab" class="tab-content" style="display:none;">
                     <div class="container">
                         <div class="section-header">
                             <h2><i class="fas fa-project-diagram"></i> Metro Lines</h2>
@@ -339,25 +358,25 @@
                         <div class="logged-out-only">
                             <div class="auth-hero">
                                 <div class="auth-icon">
-                                    <i class="fas fa-train"></i>
+                                    <i class="fas fa-subway"></i>
                                 </div>
-                                <h2>Your Metro Journey Starts Here</h2>
-                                <p>Create an account to unlock exclusive features</p>
+                                <h2>Welcome to Chennai Metro</h2>
+                                <p>Login to book tickets & save your journeys</p>
                                 <ul class="auth-benefits">
-                                    <li><i class="fas fa-check-circle"></i> Save your favorite routes</li>
-                                    <li><i class="fas fa-check-circle"></i> Track your journey history</li>
-                                    <li><i class="fas fa-check-circle"></i> Quick recharge & booking</li>
-                                    <li><i class="fas fa-check-circle"></i> Exclusive discounts</li>
+                                    <li><i class="fas fa-check-circle"></i> Book tickets instantly</li>
+                                    <li><i class="fas fa-check-circle"></i> Save favorite routes</li>
+                                    <li><i class="fas fa-check-circle"></i> View ticket history</li>
+                                    <li><i class="fas fa-check-circle"></i> Get 20% off with Metro Card</li>
                                 </ul>
                                 <div class="auth-buttons">
                                     <button id="loginBtn" class="btn btn-primary btn-lg btn-glow">
                                         <i class="fas fa-sign-in-alt"></i> Login
                                     </button>
                                     <button id="registerBtn" class="btn btn-secondary btn-lg">
-                                        <i class="fas fa-user-plus"></i> Create Account
+                                        <i class="fas fa-user-plus"></i> Sign Up Free
                                     </button>
                                 </div>
-                                <p class="auth-note"><i class="fas fa-shield-alt"></i> Your data is secure with us</p>
+                                <p class="auth-note"><i class="fas fa-info-circle"></i> You can also book tickets without an account</p>
                             </div>
                         </div>
                         <div class="logged-in-only" style="display: none;">
@@ -368,7 +387,7 @@
                                         <span class="online-dot"></span>
                                     </div>
                                     <div class="user-info">
-                                        <h2>Welcome back, <span id="userNameDisplay">User</span>!</h2>
+                                        <h2>Hello, <span id="userNameDisplay">User</span>!</h2>
                                         <p class="user-member-since">Member since <span id="memberSince">2024</span></p>
                                     </div>
                                     <button id="logoutBtn" class="btn btn-outline-light">
@@ -376,9 +395,9 @@
                                     </button>
                                 </div>
                                 <div class="user-quick-stats">
-                                    <div class="quick-stat">
+                                    <div class="quick-stat" onclick="MetroApp.showPanel('user'); document.querySelector('[data-tab=ticketsTab]')?.click();">
                                         <span class="quick-stat-value" id="totalTrips">0</span>
-                                        <span class="quick-stat-label">Total Trips</span>
+                                        <span class="quick-stat-label">My Trips</span>
                                     </div>
                                     <div class="quick-stat">
                                         <span class="quick-stat-value" id="savedAmount">₹0</span>
@@ -633,15 +652,15 @@
         <nav class="bottom-nav">
             <button class="bottom-nav-item active" data-panel="public" data-tab="journeyPlanner">
                 <i class="fas fa-route"></i>
-                <span>Journey</span>
+                <span>Plan Trip</span>
             </button>
             <button class="bottom-nav-item" data-panel="public" data-tab="stationsTab">
                 <i class="fas fa-subway"></i>
                 <span>Stations</span>
             </button>
-            <button class="bottom-nav-item" data-panel="public" data-tab="faresTab">
-                <i class="fas fa-rupee-sign"></i>
-                <span>Fares</span>
+            <button class="bottom-nav-item" data-panel="user" data-tab="ticketsTab">
+                <i class="fas fa-ticket-alt"></i>
+                <span>Tickets</span>
             </button>
             <button class="bottom-nav-item" data-panel="user">
                 <i class="fas fa-user"></i>
@@ -907,37 +926,39 @@
         <div class="modal-content modal-sm glass-modal">
             <div class="modal-header">
                 <div class="modal-icon">
-                    <i class="fas fa-sign-in-alt"></i>
+                    <i class="fas fa-subway"></i>
                 </div>
-                <h3>Welcome Back</h3>
-                <p>Sign in to continue</p>
+                <h3>Login to Chennai Metro</h3>
+                <p>Access your tickets & saved routes</p>
                 <button class="modal-close">&times;</button>
             </div>
             <form id="loginForm">
                 <div class="modal-body">
                     <div class="form-group floating-label">
-                        <input type="email" id="loginEmail" name="loginEmail" class="form-control" placeholder=" " required>
-                        <label for="loginEmail"><i class="fas fa-envelope"></i> Email Address</label>
+                        <input type="email" id="loginEmail" name="loginEmail" class="form-control" placeholder=" " required autocomplete="email">
+                        <label for="loginEmail"><i class="fas fa-envelope"></i> Email</label>
                     </div>
                     <div class="form-group floating-label">
-                        <input type="password" id="loginPassword" name="loginPassword" class="form-control" placeholder=" " required>
+                        <input type="password" id="loginPassword" name="loginPassword" class="form-control" placeholder=" " required autocomplete="current-password">
                         <label for="loginPassword"><i class="fas fa-lock"></i> Password</label>
                     </div>
                     <div class="form-options">
                         <label class="checkbox-label">
-                            <input type="checkbox" id="rememberMe">
-                            <span>Remember me</span>
+                            <input type="checkbox" id="rememberMe" checked>
+                            <span>Keep me logged in</span>
                         </label>
                         <a href="#" class="forgot-link">Forgot Password?</a>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="submit" class="btn btn-primary btn-block btn-lg btn-glow">Sign In</button>
+                    <button type="submit" class="btn btn-primary btn-block btn-lg btn-glow">
+                        <i class="fas fa-sign-in-alt"></i> Login
+                    </button>
                 </div>
             </form>
             <div class="modal-alt">
-                <span>New to Chennai Metro?</span>
-                <a href="#" id="switchToRegister">Create Account</a>
+                <span>New user?</span>
+                <a href="#" id="switchToRegister">Create Free Account</a>
             </div>
         </div>
     </div>
@@ -949,19 +970,19 @@
                 <div class="modal-icon">
                     <i class="fas fa-user-plus"></i>
                 </div>
-                <h3>Create Account</h3>
-                <p>Join Chennai Metro today</p>
+                <h3>Create Your Account</h3>
+                <p>Book tickets & save your journeys</p>
                 <button class="modal-close">&times;</button>
             </div>
             <form id="registerForm">
                 <div class="modal-body">
                     <div class="form-group floating-label">
-                        <input type="text" id="registerName" name="registerName" class="form-control" placeholder=" " required>
-                        <label for="registerName"><i class="fas fa-user"></i> Full Name</label>
+                        <input type="text" id="registerName" name="registerName" class="form-control" placeholder=" " required autocomplete="name">
+                        <label for="registerName"><i class="fas fa-user"></i> Your Name</label>
                     </div>
                     <div class="form-group floating-label">
-                        <input type="email" id="registerEmail" name="registerEmail" class="form-control" placeholder=" " required>
-                        <label for="registerEmail"><i class="fas fa-envelope"></i> Email Address</label>
+                        <input type="email" id="registerEmail" name="registerEmail" class="form-control" placeholder=" " required autocomplete="email">
+                        <label for="registerEmail"><i class="fas fa-envelope"></i> Email</label>
                     </div>
                     <div class="form-group floating-label">
                         <input type="tel" id="registerPhone" name="registerPhone" class="form-control" placeholder=" ">
