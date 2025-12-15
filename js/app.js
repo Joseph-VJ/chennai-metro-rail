@@ -15,7 +15,7 @@ const MetroApp = (function() {
     const DOM = {};
 
     // Initialize application
-    function init() {
+    async function init() {
         console.log('Chennai Metro Rail Management System - Initializing...');
         
         // Cache DOM elements
@@ -24,12 +24,26 @@ const MetroApp = (function() {
         // Initialize data
         MetroData.initializeData();
         
-        // Check for existing login
-        checkExistingLogin();
+        // Setup login screen event listeners first
+        setupLoginScreenListeners();
+        
+        // Check for existing login and show appropriate screen
+        const loggedIn = await checkExistingLogin();
+        
+        if (loggedIn) {
+            // User is logged in, show main app
+            showMainApp();
+        } else {
+            // Show login screen
+            showLoginScreen();
+        }
         
         // Setup event listeners
         setupEventListeners();
         
+        // Setup quick start guide
+        setupQuickStartGuide();
+
         // Initialize panels
         initializePanels();
         
@@ -39,10 +53,159 @@ const MetroApp = (function() {
         // Update metro status
         updateMetroStatus();
         
+        console.log('Application initialized successfully');
+    }
+
+    // Show login screen
+    function showLoginScreen() {
+        const loginScreen = document.getElementById('loginScreen');
+        const appWrapper = document.querySelector('.app-wrapper');
+        
+        if (loginScreen) loginScreen.style.display = 'flex';
+        if (appWrapper) appWrapper.style.display = 'none';
+    }
+
+    // Show main application
+    function showMainApp() {
+        const loginScreen = document.getElementById('loginScreen');
+        const appWrapper = document.querySelector('.app-wrapper');
+        
+        if (loginScreen) loginScreen.style.display = 'none';
+        if (appWrapper) appWrapper.style.display = 'block';
+        
         // Show initial panel
         showPanel('public');
+    }
+
+    // Setup login screen event listeners
+    function setupLoginScreenListeners() {
+        // User type selector buttons
+        const userTypeBtns = document.querySelectorAll('.user-type-btn');
+        userTypeBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                // Toggle active state
+                userTypeBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                
+                // Show/hide guest option based on user type
+                const guestSection = document.getElementById('guestLoginSection');
+                if (guestSection) {
+                    guestSection.style.display = btn.dataset.type === 'passenger' ? 'block' : 'none';
+                }
+            });
+        });
         
-        console.log('Application initialized successfully');
+        // Login screen form submission
+        const loginScreenForm = document.getElementById('loginScreenForm');
+        if (loginScreenForm) {
+            loginScreenForm.addEventListener('submit', handleLoginScreenSubmit);
+        }
+        
+        // Register button on login screen
+        const registerBtn = document.getElementById('loginScreenRegisterBtn');
+        if (registerBtn) {
+            registerBtn.addEventListener('click', () => {
+                showMainApp();
+                setTimeout(() => openModal('registerModal'), 100);
+            });
+        }
+        
+        // Continue as Guest button
+        const guestBtn = document.getElementById('continueAsGuestBtn');
+        if (guestBtn) {
+            guestBtn.addEventListener('click', handleGuestLogin);
+        }
+    }
+    
+    // Handle guest login
+    function handleGuestLogin() {
+        // Set guest user state
+        currentUser = {
+            id: 'guest',
+            name: 'Guest User',
+            email: null,
+            role: 'guest',
+            isGuest: true
+        };
+        isLoggedIn = false; // Guest is not fully logged in
+        
+        showToast('Welcome! Browsing as Guest', 'info');
+        showMainApp();
+        
+        // Update UI for guest mode
+        updateUIForGuest();
+    }
+    
+    // Update UI for guest user
+    function updateUIForGuest() {
+        // Show logged-out UI elements
+        document.querySelectorAll('.logged-out-only').forEach(el => el.style.display = '');
+        document.querySelectorAll('.logged-in-only').forEach(el => el.style.display = 'none');
+        document.querySelectorAll('.admin-only').forEach(el => el.style.display = 'none');
+        
+        // Update user panel welcome message if exists
+        const welcomeName = document.getElementById('welcomeName');
+        if (welcomeName) {
+            welcomeName.textContent = 'Guest';
+        }
+    }
+
+    // Handle login screen form submission
+    async function handleLoginScreenSubmit(e) {
+        e.preventDefault();
+        
+        const form = e.target;
+        const email = form.elements['email'].value;
+        const password = form.elements['password'].value;
+        const selectedType = document.querySelector('.user-type-btn.active')?.dataset.type || 'passenger';
+        
+        try {
+            // Try API first (if server is running)
+            const serverRunning = await API.checkServer();
+            
+            if (serverRunning) {
+                const user = await API.login(email, password);
+                currentUser = user;
+                isLoggedIn = true;
+                
+                // Check if admin login and user has admin role
+                if (selectedType === 'admin' && user.role !== 'admin') {
+                    showToast('Access denied. Admin privileges required.', 'error');
+                    return;
+                }
+                
+                showToast('Login successful', 'success');
+                updateUIForLogin();
+                showMainApp();
+                
+                // If admin, show admin panel
+                if (selectedType === 'admin' && user.role === 'admin') {
+                    showPanel('admin');
+                }
+            } else {
+                // Fallback to localStorage
+                const user = await MetroData.loginUser(email, password);
+                currentUser = user;
+                isLoggedIn = true;
+                
+                // Check if admin login and user has admin role
+                if (selectedType === 'admin' && user.role !== 'admin') {
+                    showToast('Access denied. Admin privileges required.', 'error');
+                    return;
+                }
+                
+                showToast('Login successful (offline mode)', 'success');
+                updateUIForLogin();
+                showMainApp();
+                
+                // If admin, show admin panel
+                if (selectedType === 'admin' && user.role === 'admin') {
+                    showPanel('admin');
+                }
+            }
+        } catch (error) {
+            showToast(error.message, 'error');
+        }
     }
 
     // Start live time updates
@@ -134,8 +297,8 @@ const MetroApp = (function() {
 
     // Setup all event listeners
     function setupEventListeners() {
-        // Quick action buttons
-        document.querySelectorAll('.quick-action-btn').forEach(btn => {
+        // Quick action buttons (both original and friendly)
+        document.querySelectorAll('.quick-action-btn, .friendly-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 const action = btn.dataset.action;
                 handleQuickAction(action);
@@ -247,9 +410,18 @@ const MetroApp = (function() {
                 const toId = btn.dataset.to;
                 if (DOM.fromStation) DOM.fromStation.value = fromId;
                 if (DOM.toStation) DOM.toStation.value = toId;
+                updateStepHelper();
                 planJourney();
             });
         });
+        
+        // Step helper updates when selecting stations
+        if (DOM.fromStation) {
+            DOM.fromStation.addEventListener('change', updateStepHelper);
+        }
+        if (DOM.toStation) {
+            DOM.toStation.addEventListener('change', updateStepHelper);
+        }
         
         // Admin actions
         setupAdminEventListeners();
@@ -647,6 +819,38 @@ const MetroApp = (function() {
             const temp = DOM.fromStation.value;
             DOM.fromStation.value = DOM.toStation.value;
             DOM.toStation.value = temp;
+            updateStepHelper();
+        }
+    }
+    
+    // Update the step helper UI based on selection state
+    function updateStepHelper() {
+        const step1 = document.querySelector('.step-helper-item[data-step="1"]');
+        const step2 = document.querySelector('.step-helper-item[data-step="2"]');
+        const step3 = document.querySelector('.step-helper-item[data-step="3"]');
+        
+        if (!step1 || !step2 || !step3) return;
+        
+        const fromSelected = DOM.fromStation?.value;
+        const toSelected = DOM.toStation?.value;
+        
+        // Reset all steps
+        [step1, step2, step3].forEach(step => {
+            step.classList.remove('active', 'completed');
+        });
+        
+        if (!fromSelected && !toSelected) {
+            // Nothing selected - step 1 active
+            step1.classList.add('active');
+        } else if (fromSelected && !toSelected) {
+            // From selected - step 1 completed, step 2 active
+            step1.classList.add('completed');
+            step2.classList.add('active');
+        } else if (fromSelected && toSelected) {
+            // Both selected - steps 1 & 2 completed, step 3 active
+            step1.classList.add('completed');
+            step2.classList.add('completed');
+            step3.classList.add('active');
         }
     }
 
@@ -1315,7 +1519,7 @@ const MetroApp = (function() {
                         currentUser = user;
                         isLoggedIn = true;
                         updateUIForLogin();
-                        return;
+                        return true;
                     }
                 }
             } catch (e) {
@@ -1329,7 +1533,10 @@ const MetroApp = (function() {
             currentUser = user;
             isLoggedIn = true;
             updateUIForLogin();
+            return true;
         }
+        
+        return false;
     }
 
     async function handleLogin(e) {
@@ -1353,7 +1560,7 @@ const MetroApp = (function() {
                 updateUIForLogin();
             } else {
                 // Fallback to localStorage
-                const user = MetroData.loginUser(email, password);
+                const user = await MetroData.loginUser(email, password);
                 currentUser = user;
                 isLoggedIn = true;
                 showToast('Login successful (offline mode)', 'success');
@@ -1401,7 +1608,7 @@ const MetroApp = (function() {
                 updateUIForLogin();
             } else {
                 // Fallback to localStorage
-                MetroData.registerUser(userData);
+                await MetroData.registerUser(userData);
                 showToast('Registration successful! Please login. (offline mode)', 'success');
                 closeAllModals();
                 form.reset();
@@ -1432,6 +1639,13 @@ const MetroApp = (function() {
     function updateUIForLogin() {
         document.querySelectorAll('.logged-in-only').forEach(el => el.style.display = '');
         document.querySelectorAll('.logged-out-only').forEach(el => el.style.display = 'none');
+        
+        // Show admin elements if user is admin
+        if (currentUser && currentUser.role === 'admin') {
+            document.querySelectorAll('.admin-only').forEach(el => el.style.display = '');
+        } else {
+            document.querySelectorAll('.admin-only').forEach(el => el.style.display = 'none');
+        }
         
         const userNameDisplay = document.getElementById('userNameDisplay');
         if (userNameDisplay && currentUser) {
@@ -1959,6 +2173,47 @@ const MetroApp = (function() {
         document.addEventListener('DOMContentLoaded', init);
     } else {
         init();
+    }
+
+
+    // ==================== QUICK START GUIDE ====================
+    
+    // Setup quick start guide
+    function setupQuickStartGuide() {
+        const guide = document.getElementById('quickStartGuide');
+        const closeBtn = document.getElementById('closeGuideBtn');
+        
+        if (!guide || !closeBtn) return;
+        
+        // Check if user has dismissed guide before
+        const guideDismissed = localStorage.getItem('guideDissmissed');
+        if (guideDismissed === 'true') {
+            guide.classList.add('hidden');
+        }
+        
+        // Close button handler
+        closeBtn.addEventListener('click', () => {
+            guide.classList.add('hidden');
+            localStorage.setItem('guideDissmissed', 'true');
+        });
+        
+        // Help button to show guide again
+        const helpBtn = document.getElementById('showGuideBtn');
+        if (helpBtn) {
+            helpBtn.addEventListener('click', () => {
+                guide.classList.remove('hidden');
+                guide.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        }
+    }
+    
+    // Show guide again (can be called from help menu)
+    function showQuickStartGuide() {
+        const guide = document.getElementById('quickStartGuide');
+        if (guide) {
+            guide.classList.remove('hidden');
+            guide.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
     }
 
     // Public API

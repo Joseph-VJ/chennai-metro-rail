@@ -269,6 +269,14 @@ const MetroData = (function() {
 
     // ========== USER MANAGEMENT ==========
 
+    // Simple SHA256 hash for password (matches server)
+    async function hashPassword(password) {
+        const msgBuffer = new TextEncoder().encode(password);
+        const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+        const hashArray = Array.from(new Uint8Array(hashBuffer));
+        return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
     function getAllUsers() {
         const data = localStorage.getItem(STORAGE_KEYS.USERS);
         return data ? JSON.parse(data) : [];
@@ -287,19 +295,22 @@ const MetroData = (function() {
         }
     }
 
-    function registerUser(userData) {
+    async function registerUser(userData) {
         const users = getAllUsers();
         
         if (users.find(u => u.email === userData.email)) {
             throw new Error('Email already registered');
         }
         
+        const hashedPassword = await hashPassword(userData.password);
+        
         const newUser = {
             id: 'user_' + Date.now().toString(36),
             name: userData.name,
             email: userData.email,
             phone: userData.phone || '',
-            password: userData.password, // In production, hash this
+            password: hashedPassword,
+            role: 'passenger',
             metroCard: userData.metroCard || '',
             createdAt: new Date().toISOString(),
             isActive: true
@@ -310,9 +321,10 @@ const MetroData = (function() {
         return { ...newUser, password: undefined };
     }
 
-    function loginUser(email, password) {
+    async function loginUser(email, password) {
         const users = getAllUsers();
-        const user = users.find(u => u.email === email && u.password === password);
+        const hashedPassword = await hashPassword(password);
+        const user = users.find(u => u.email === email && u.password === hashedPassword);
         
         if (!user) {
             throw new Error('Invalid email or password');
